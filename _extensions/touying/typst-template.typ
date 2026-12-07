@@ -3,7 +3,29 @@
 // Inline helpers (theme-independent) -----------------------------------------
 // `.fg` / `.bg` colour the text / its background.
 #let fg = (fill: rgb("e64173"), it) => text(fill: fill, it)
-#let bg = (fill: rgb("e64173"), it) => highlight(fill: fill, radius: 2pt, extent: 0.2em, it)
+// `.bg` pads its ends with boxes instead of `highlight`'s `extent`: the padding
+// from `extent` hides part of the preceding character wherever the font or
+// script changes (at every kanji/kana switch in Japanese; typst/typst#2939).
+// The boxes overlap the highlight by 0.25pt so no hairline gap shows.
+#let bg = (fill: rgb("e64173"), it) => context {
+  let above = measure(text(top-edge: "ascender", bottom-edge: "baseline", it)).height
+  let below = measure(text(top-edge: "baseline", bottom-edge: "descender", it)).height
+  let cap(outset, radius) = box(
+    width: 0.2em,
+    height: 0pt,
+    outset: (top: above, bottom: below, ..outset),
+    fill: fill,
+    radius: radius,
+  )
+  let body = highlight(
+    fill: fill,
+    extent: 0pt,
+    top-edge: above,
+    bottom-edge: -below,
+    it,
+  )
+  cap((right: 0.25pt), (left: 2pt)) + sym.wj + body + sym.wj + cap((left: 0.25pt), (right: 2pt))
+}
 
 // Accent colours for the inline helpers below, held in plain states so `button`
 // and `small-cite` can read them from a `context` -- and therefore be used
